@@ -1,0 +1,36 @@
+name: autoblog
+on:
+  schedule:
+    - cron: "0 0,4,9 * * *"   # UTC（JST 09:00/13:00/18:00）
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.10" }
+      - name: Install deps
+        run: pip install -r requirements.txt
+      - name: Run scraper & post
+        env:
+          LD_ID: ${{ secrets.LD_ID }}
+          LD_APIPASS: ${{ secrets.LD_APIPASS }}
+          BLOG_NAME: ${{ secrets.BLOG_NAME }}
+          MAX_POSTS_PER_RUN: ${{ vars.MAX_POSTS_PER_RUN }}
+          CATEGORY: ${{ vars.CATEGORY }}
+        run: python scrape_and_post.py
+      - name: Commit state if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if [ -n "$(git status --porcelain)" ]; then
+            git commit -m "autoblog: update state $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            git push
+          else
+            echo "No changes to commit"
+          fi
