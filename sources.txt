@@ -1,0 +1,2 @@
+# ここにRSS/AtomフィードURL または 記事URL を1行ずつ記載
+# https://example.com/feed.xml
